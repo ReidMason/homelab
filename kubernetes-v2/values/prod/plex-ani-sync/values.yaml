@@ -1,0 +1,40 @@
+image:
+  repository: ghcr.io/reidmason/plex-ani-sync
+  tag: "1.0.0"
+
+containerPort: 8080
+
+env:
+  - name: PUBLIC_BASE_URL
+    value: https://plex-ani-sync.skippythesnake.com
+  - name: OIDC_ISSUER_URL
+    value: https://auth.skippythesnake.com/application/o/plex-ani-sync/
+
+externalSecret:
+  enabled: true
+  name: plex-ani-sync-secret
+  remoteKey: secret/prod/plex-ani-sync
+
+secretEnv:
+  - envName: DATABASE_URL
+    secretKey: database_url
+    property: database_url
+  - envName: OIDC_CLIENT_ID
+    secretKey: oidc_client_id
+    property: oidc_client_id
+  - envName: OIDC_CLIENT_SECRET
+    secretKey: oidc_client_secret
+    property: oidc_client_secret
+  - envName: APP_ENCRYPTION_KEY
+    secretKey: app_encryption_key
+    property: app_encryption_key
+  - envName: ANILIST_CLIENT_ID
+    secretKey: anilist_client_id
+    property: anilist_client_id
+  - envName: ANILIST_CLIENT_SECRET
+    secretKey: anilist_client_secret
+    property: anilist_client_secret
+
+ingressRoute:
+  enabled: true
+  host: plex-ani-sync.skippythesnake.com
