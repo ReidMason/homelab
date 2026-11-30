@@ -61,8 +61,8 @@ traefik:
 
   service:
     enabled: true
-    type: LoadBalancer
     spec:
+      type: LoadBalancer
       externalTrafficPolicy: Local
 
   experimental:
