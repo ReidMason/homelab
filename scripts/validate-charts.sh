@@ -14,7 +14,12 @@ for deploy in "$root"/values/*/*/deploy.yaml; do
   chart="$(sed -n 's/^chart: *//p' "$deploy")"
   chart_dir="$root/charts/${chart:-$app}"
 
-  helm dependency build "$chart_dir" >/dev/null 2>&1 || { echo "FAIL $env/$app: dependency build"; failed=1; continue; }
+  built=0
+  for attempt in 1 2 3; do
+    helm dependency build "$chart_dir" >/tmp/helm-deps.out 2>&1 && { built=1; break; }
+    sleep $((attempt * 5))
+  done
+  if [[ $built -eq 0 ]]; then echo "FAIL $env/$app: dependency build"; cat /tmp/helm-deps.out; failed=1; continue; fi
 
   values=(-f "$chart_dir/values.yaml")
   [[ -f "$app_dir/values.yaml" ]] && values+=(-f "$app_dir/values.yaml")
