@@ -33,6 +33,7 @@ externalSecret:
   name: ""
   enabled: false
   remoteKey: ""
+  refreshInterval: 1h
 
 metricsSidecar:
   enabled: false
