@@ -69,6 +69,10 @@ spec:
               value: {{ .Values.vpn.upstreamDnsAddresses | quote }}
             - name: TZ
               value: {{ .Values.env.tz | quote }}
+          livenessProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            {{- toYaml .Values.vpn.livenessProbe | nindent 12 }}
           volumeMounts:
             - name: dev-net-tun
               mountPath: /dev/net/tun
