@@ -67,8 +67,16 @@ spec:
               value: {{ .Values.vpn.inputPorts | quote }}
             - name: DNS_UPSTREAM_PLAIN_ADDRESSES
               value: {{ .Values.vpn.upstreamDnsAddresses | quote }}
+            - name: UPDATER_PERIOD
+              value: {{ .Values.vpn.updaterPeriod | quote }}
+            - name: UPDATER_VPN_SERVICE_PROVIDERS
+              value: {{ .Values.vpn.serviceProvider | quote }}
             - name: TZ
               value: {{ .Values.env.tz | quote }}
+          livenessProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            {{- toYaml .Values.vpn.livenessProbe | nindent 12 }}
           volumeMounts:
             - name: dev-net-tun
               mountPath: /dev/net/tun
