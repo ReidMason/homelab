@@ -15,7 +15,7 @@ spec:
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd
-      targetRevision: 10.20.0
+      targetRevision: 10.20.2
       helm:
         valueFiles:
           - $values/kubernetes-v2/argocd/values.yaml
