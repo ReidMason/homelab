@@ -2,13 +2,9 @@ name: validate-charts
 
 on:
   pull_request:
-    paths:
-      - kubernetes-v2/**
-      - scripts/validate-charts.sh
-      - .github/workflows/validate-charts.yaml
 
 jobs:
-  validate:
+  validate-charts:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

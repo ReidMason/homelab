@@ -2,12 +2,9 @@ name: validate-terraform
 
 on:
   pull_request:
-    paths:
-      - terraform/**
-      - .github/workflows/validate-terraform.yaml
 
 jobs:
-  validate:
+  validate-terraform:
     runs-on: ubuntu-latest
     strategy:
       matrix:
