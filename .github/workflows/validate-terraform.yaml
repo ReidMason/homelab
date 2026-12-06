@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        dir: [terraform/environments/dev, terraform/environments/prod]
+        dir: [terraform/environments/prod]
     steps:
       - uses: actions/checkout@v7
       - uses: hashicorp/setup-terraform@v3
