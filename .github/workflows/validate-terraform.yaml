@@ -1,0 +1,19 @@
+name: validate-terraform
+
+on:
+  pull_request:
+    paths:
+      - terraform/**
+      - .github/workflows/validate-terraform.yaml
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [terraform/environments/dev, terraform/environments/prod]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=${{ matrix.dir }} init -backend=false
+      - run: terraform -chdir=${{ matrix.dir }} validate
