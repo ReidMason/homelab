@@ -30,7 +30,13 @@
     {
       "groupName": "non-major updates",
       "matchUpdateTypes": ["minor", "patch", "digest"],
-      "matchPackageNames": ["*"]
+      "matchPackageNames": ["*"],
+      "automerge": true
+    },
+    {
+      "description": "Terraform providers: review manually",
+      "matchManagers": ["terraform"],
+      "automerge": false
     },
     {
       "matchDatasources": ["docker"],
