@@ -1,0 +1,9 @@
+apiVersion: v2
+name: rustfs
+description: Single-node RustFS providing in-cluster S3 for applications
+type: application
+version: 0.1.0
+dependencies:
+  - name: common
+    version: 0.6.0
+    repository: "file://../common"
