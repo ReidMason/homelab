@@ -1,0 +1,316 @@
+---
+# Source: rustfs/templates/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rustfs-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: "longhorn"
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+# Source: rustfs/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+spec:
+  type: ClusterIP
+  selector:
+    app: rustfs
+  ports:
+    - name: s3
+      protocol: TCP
+      port: 9000
+      targetPort: 9000
+    - name: console
+      protocol: TCP
+      port: 9001
+      targetPort: 9001
+
+---
+# Source: rustfs/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rustfs
+  labels:
+    app: rustfs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: rustfs
+  template:
+    metadata:
+      labels:
+        app: rustfs
+    spec:
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          effect: NoExecute
+          tolerationSeconds: 10
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:1.0.7
+          ports:
+            - name: s3
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          env:
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_ADDRESS
+              value: ":9000"
+            - name: RUSTFS_CONSOLE_ADDRESS
+              value: ":9001"
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "true"
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-secret
+                  key: access-key
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-secret
+                  key: secret-key
+          readinessProbe:
+            tcpSocket:
+              port: s3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: s3
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rustfs-data
+
+---
+# Source: rustfs/templates/provisioning-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-provision
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          effect: NoExecute
+          tolerationSeconds: 10
+      containers:
+        - name: mc
+          image: minio/mc:RELEASE.2025-08-13T08-35-41Z
+          env:
+            - name: ROOT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-secret
+                  key: access-key
+            - name: ROOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-secret
+                  key: secret-key
+            - name: BUCKET_0_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-bucket-alpha
+                  key: access-key
+            - name: BUCKET_0_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-bucket-alpha
+                  key: secret-key
+            - name: BUCKET_1_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-bucket-beta
+                  key: access-key
+            - name: BUCKET_1_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-bucket-beta
+                  key: secret-key
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until mc alias set rustfs "http://rustfs:9000" "$ROOT_ACCESS_KEY" "$ROOT_SECRET_KEY" >/dev/null 2>&1 && mc admin info rustfs >/dev/null 2>&1; do
+                echo "waiting for rustfs"
+                sleep 5
+              done
+
+              provision() {
+                bucket="$1"; access="$2"; secret="$3"
+                policy="bucket-$bucket"
+                mc mb --ignore-existing "rustfs/$bucket"
+                cat > "/tmp/$policy.json" <<POLICY
+              {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::$bucket","arn:aws:s3:::$bucket/*"]}]}
+              POLICY
+                mc admin policy create rustfs "$policy" "/tmp/$policy.json"
+                mc admin user add rustfs "$access" "$secret"
+                out="$(mc admin policy attach rustfs "$policy" --user "$access" 2>&1)" || {
+                  echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
+                }
+              }
+              provision alpha "$BUCKET_0_ACCESS_KEY" "$BUCKET_0_SECRET_KEY"
+              provision beta "$BUCKET_1_ACCESS_KEY" "$BUCKET_1_SECRET_KEY"
+
+---
+# Source: rustfs/templates/externalsecret.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "rustfs-secret"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "rustfs-secret"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "access-key"
+      remoteRef:
+        key: "secret/prod/rustfs"
+        property: "access-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "secret-key"
+      remoteRef:
+        key: "secret/prod/rustfs"
+        property: "secret-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+
+---
+# Source: rustfs/templates/provisioning-externalsecrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "rustfs-bucket-alpha"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "rustfs-bucket-alpha"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "access-key"
+      remoteRef:
+        key: "secret/prod/rustfs-alpha"
+        property: "access-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "secret-key"
+      remoteRef:
+        key: "secret/prod/rustfs-alpha"
+        property: "secret-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+
+---
+# Source: rustfs/templates/provisioning-externalsecrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "rustfs-bucket-beta"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "rustfs-bucket-beta"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "access-key"
+      remoteRef:
+        key: "secret/prod/rustfs-beta"
+        property: "access-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "secret-key"
+      remoteRef:
+        key: "secret/prod/rustfs-beta"
+        property: "secret-key"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+
+---
+# Source: rustfs/templates/prometheusrule.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rustfs-alerts
+  labels:
+    name: rustfs-alerts
+    release: monitoring
+spec:
+  groups:
+    - name: rustfs
+      rules:
+        - alert: RustFSDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="test-namespace", deployment="rustfs"} == 0
+            or absent(kube_deployment_status_replicas_available{namespace="test-namespace", deployment="rustfs"})
+          for: 5m
+          labels:
+            severity: critical
+            app: rustfs
+          annotations:
+            summary: "RustFS has no available pod"
+            description: "The rustfs deployment has had no available replicas for 5 minutes."
+        - alert: RustFSVolumeFillingUp
+          expr: |
+            kubelet_volume_stats_used_bytes{namespace="test-namespace", persistentvolumeclaim="rustfs-data"}
+            / kubelet_volume_stats_capacity_bytes{namespace="test-namespace", persistentvolumeclaim="rustfs-data"} > 0.8
+          for: 15m
+          labels:
+            severity: warning
+            app: rustfs
+          annotations:
+            summary: "RustFS data volume is above 80% full"
+            description: "PVC rustfs-data has been above 80% used for 15 minutes."

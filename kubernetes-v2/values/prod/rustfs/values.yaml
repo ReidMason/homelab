@@ -6,3 +6,6 @@ homelab:
     host: rustfs.skippythesnake.com
     forwardAuth:
       enabled: true
+buckets:
+  - name: toolshed
+    remoteKey: secret/prod/rustfs-toolshed
