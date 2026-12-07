@@ -1,0 +1,271 @@
+---
+# Source: postgres/templates/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: "longhorn"
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+# Source: postgres/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - protocol: TCP
+      name: postgres
+      port: 5432
+      targetPort: 5432
+
+---
+# Source: postgres/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      securityContext:
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          effect: NoExecute
+          tolerationSeconds: 10
+      containers:
+        - name: postgres
+          image: postgres:18
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: admin-username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: admin-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "$(POSTGRES_USER)"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "$(POSTGRES_USER)"]
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: postgres-data
+
+---
+# Source: postgres/templates/provisioning-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-provision
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          effect: NoExecute
+          tolerationSeconds: 10
+      containers:
+        - name: psql
+          image: postgres:18
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: admin-username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: admin-password
+            - name: DB_0_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-db-alpha
+                  key: db-user
+            - name: DB_0_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-db-alpha
+                  key: db-password
+            - name: DB_1_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-db-beta
+                  key: db-user
+            - name: DB_1_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-db-beta
+                  key: db-password
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until pg_isready -q; do
+                echo "waiting for postgres"
+                sleep 5
+              done
+
+              provision() {
+                psql -v ON_ERROR_STOP=1 -v db="$1" -v usr="$2" -v pw="$3" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', :'usr') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'usr') \gexec
+              SELECT format('ALTER ROLE %I PASSWORD %L', :'usr', :'pw') \gexec
+              SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'usr') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db') \gexec
+              SELECT format('ALTER DATABASE %I OWNER TO %I', :'db', :'usr') \gexec
+              SQL
+              }
+              provision alpha "$DB_0_USER" "$DB_0_PASSWORD"
+              provision beta "$DB_1_USER" "$DB_1_PASSWORD"
+
+---
+# Source: postgres/templates/externalsecret.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "postgres-secret"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "postgres-secret"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "admin-username"
+      remoteRef:
+        key: "secret/test/postgresql"
+        property: "admin-username"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "admin-password"
+      remoteRef:
+        key: "secret/test/postgresql"
+        property: "admin-password"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+
+---
+# Source: postgres/templates/provisioning-externalsecrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "postgres-db-alpha"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "postgres-db-alpha"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "db-user"
+      remoteRef:
+        key: "secret/test/alpha"
+        property: "db-user"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "db-password"
+      remoteRef:
+        key: "secret/test/alpha"
+        property: "db-password"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+
+---
+# Source: postgres/templates/provisioning-externalsecrets.yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: "postgres-db-beta"
+spec:
+  refreshInterval: "15s"
+  secretStoreRef:
+    name: "vault-homelab"
+    kind: ClusterSecretStore
+  target:
+    name: "postgres-db-beta"
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: "db-user"
+      remoteRef:
+        key: "secret/test/beta"
+        property: "db-user"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore
+    - secretKey: "db-password"
+      remoteRef:
+        key: "secret/test/beta"
+        property: "db-password"
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore

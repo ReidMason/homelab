@@ -1,0 +1,68 @@
+{{- if .Values.databases }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres-provision
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      tolerations:
+        {{- include "common.toleration" dict | nindent 8 }}
+      containers:
+        - name: psql
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGPORT
+              value: {{ .Values.service.port | quote }}
+            - name: PGDATABASE
+              value: postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.homelab.externalSecret.name }}
+                  key: admin-username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.homelab.externalSecret.name }}
+                  key: admin-password
+            {{- range $i, $d := .Values.databases }}
+            - name: DB_{{ $i }}_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postgres.databaseSecretName" $d.name }}
+                  key: db-user
+            - name: DB_{{ $i }}_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "postgres.databaseSecretName" $d.name }}
+                  key: db-password
+            {{- end }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until pg_isready -q; do
+                echo "waiting for postgres"
+                sleep 5
+              done
+
+              provision() {
+                psql -v ON_ERROR_STOP=1 -v db="$1" -v usr="$2" -v pw="$3" <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', :'usr') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'usr') \gexec
+              SELECT format('ALTER ROLE %I PASSWORD %L', :'usr', :'pw') \gexec
+              SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'usr') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db') \gexec
+              SELECT format('ALTER DATABASE %I OWNER TO %I', :'db', :'usr') \gexec
+              SQL
+              }
+
+              {{- range $i, $d := .Values.databases }}
+              provision {{ $d.name }} "$DB_{{ $i }}_USER" "$DB_{{ $i }}_PASSWORD"
+              {{- end }}
+{{- end }}
