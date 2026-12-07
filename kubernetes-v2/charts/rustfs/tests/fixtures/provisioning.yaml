@@ -1,0 +1,8 @@
+homelab:
+  externalSecret:
+    remoteKey: secret/prod/rustfs
+buckets:
+  - name: alpha
+    remoteKey: secret/prod/rustfs-alpha
+  - name: beta
+    remoteKey: secret/prod/rustfs-beta

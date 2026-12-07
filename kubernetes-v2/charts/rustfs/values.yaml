@@ -10,6 +10,14 @@ persistence:
   size: 20Gi
   storageClassName: longhorn
 
+provisioning:
+  image:
+    repository: minio/mc
+    tag: RELEASE.2025-08-13T08-35-41Z
+
+# Each entry: {name, remoteKey}; remoteKey holds access-key and secret-key
+buckets: []
+
 homelab:
   externalSecret:
     enabled: true
