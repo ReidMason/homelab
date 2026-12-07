@@ -8,4 +8,4 @@ homelab:
       enabled: true
 buckets:
   - name: toolshed
-    remoteKey: secret/prod/rustfs-toolshed
+    remoteKey: secret/prod/toolshed
