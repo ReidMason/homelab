@@ -1,0 +1,1 @@
+{{- include "common.persistentStorage" (dict "pvcName" "rustfs-data" "size" .Values.persistence.size "storageClass" .Values.persistence.storageClassName) }}

@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rustfs-alerts
+  labels:
+    name: rustfs-alerts
+    release: monitoring
+spec:
+  groups:
+    - name: rustfs
+      rules:
+        - alert: RustFSDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}", deployment="rustfs"} == 0
+            or absent(kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}", deployment="rustfs"})
+          for: 5m
+          labels:
+            severity: critical
+            app: rustfs
+          annotations:
+            summary: "RustFS has no available pod"
+            description: "The rustfs deployment has had no available replicas for 5 minutes."
+        - alert: RustFSVolumeFillingUp
+          expr: |
+            kubelet_volume_stats_used_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim="rustfs-data"}
+            / kubelet_volume_stats_capacity_bytes{namespace="{{ .Release.Namespace }}", persistentvolumeclaim="rustfs-data"} > 0.8
+          for: 15m
+          labels:
+            severity: warning
+            app: rustfs
+          annotations:
+            summary: "RustFS data volume is above 80% full"
+            description: "PVC rustfs-data has been above 80% used for 15 minutes."

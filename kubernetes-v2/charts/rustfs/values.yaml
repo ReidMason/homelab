@@ -1,0 +1,34 @@
+image:
+  repository: rustfs/rustfs
+  tag: "1.0.7"
+
+service:
+  s3Port: 9000
+  consolePort: 9001
+
+persistence:
+  size: 20Gi
+  storageClassName: longhorn
+
+provisioning:
+  image:
+    repository: minio/mc
+    tag: RELEASE.2025-08-13T08-35-41Z
+
+# Each entry: {name, remoteKey}; remoteKey holds access-key and secret-key
+buckets: []
+
+homelab:
+  externalSecret:
+    enabled: true
+    name: rustfs-secret
+    remoteKey: ""
+    accessKeyProperty: access-key
+    secretKeyProperty: secret-key
+  ingressRoute:
+    enabled: false
+    host: ""
+    entryPoints:
+      - websecure
+    forwardAuth:
+      enabled: false

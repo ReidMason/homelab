@@ -1,0 +1,11 @@
+homelab:
+  externalSecret:
+    remoteKey: secret/prod/rustfs
+  ingressRoute:
+    enabled: true
+    host: rustfs.skippythesnake.com
+    forwardAuth:
+      enabled: true
+buckets:
+  - name: toolshed
+    remoteKey: secret/prod/rustfs-toolshed
