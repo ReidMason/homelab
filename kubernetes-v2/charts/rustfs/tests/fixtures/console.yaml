@@ -1,0 +1,8 @@
+homelab:
+  externalSecret:
+    remoteKey: secret/prod/rustfs
+  ingressRoute:
+    enabled: true
+    host: rustfs.example.com
+    forwardAuth:
+      enabled: true
