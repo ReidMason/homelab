@@ -31,10 +31,3 @@ secretEnv:
 ingressRoute:
   enabled: true
   host: toolshed.skippythesnake.com
-  forwardAuth:
-    enabled: true
-    outpostServiceName: authentik
-    outpostServiceNamespace: authentik
-    outpostServicePort: 80
-    middlewareName: authentik-forward-auth
-    middlewareNamespace: authentik
