@@ -1,0 +1,8 @@
+homelab:
+  externalSecret:
+    remoteKey: secret/test/postgresql
+databases:
+  - name: alpha
+    remoteKey: secret/test/alpha
+  - name: beta
+    remoteKey: secret/test/beta
