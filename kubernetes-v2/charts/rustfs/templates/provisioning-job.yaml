@@ -14,9 +14,11 @@ spec:
       tolerations:
         {{- include "common.toleration" dict | nindent 8 }}
       containers:
-        - name: mc
+        - name: rc
           image: {{ .Values.provisioning.image.repository }}:{{ .Values.provisioning.image.tag }}
           env:
+            - name: RC_CONFIG_DIR
+              value: /tmp/rc
             - name: ROOT_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
@@ -42,7 +44,7 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              until mc alias set rustfs "http://rustfs:{{ .Values.service.s3Port }}" "$ROOT_ACCESS_KEY" "$ROOT_SECRET_KEY" >/dev/null 2>&1 && mc admin info rustfs >/dev/null 2>&1; do
+              until rc alias set rustfs "http://rustfs:{{ .Values.service.s3Port }}" "$ROOT_ACCESS_KEY" "$ROOT_SECRET_KEY" >/dev/null 2>&1 && rc admin info cluster rustfs >/dev/null 2>&1; do
                 echo "waiting for rustfs"
                 sleep 5
               done
@@ -50,13 +52,13 @@ spec:
               provision() {
                 bucket="$1"; access="$2"; secret="$3"
                 policy="bucket-$bucket"
-                mc mb --ignore-existing "rustfs/$bucket"
+                rc mb --ignore-existing "rustfs/$bucket"
                 cat > "/tmp/$policy.json" <<POLICY
               {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:*"],"Resource":["arn:aws:s3:::$bucket","arn:aws:s3:::$bucket/*"]}]}
               POLICY
-                mc admin policy create rustfs "$policy" "/tmp/$policy.json"
-                mc admin user add rustfs "$access" "$secret"
-                out="$(mc admin policy attach rustfs "$policy" --user "$access" 2>&1)" || {
+                rc admin policy create rustfs "$policy" "/tmp/$policy.json"
+                rc admin user add rustfs "$access" "$secret"
+                out="$(rc admin policy attach rustfs "$policy" --user "$access" 2>&1)" || {
                   echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
                 }
               }

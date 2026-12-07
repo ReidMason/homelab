@@ -12,8 +12,8 @@ persistence:
 
 provisioning:
   image:
-    repository: minio/mc
-    tag: RELEASE.2025-08-13T08-35-41Z
+    repository: rustfs/rc
+    tag: v0.1.38
 
 # Each entry: {name, remoteKey}; remoteKey holds access-key and secret-key
 buckets: []
