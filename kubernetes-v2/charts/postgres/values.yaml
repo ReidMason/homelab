@@ -25,3 +25,6 @@ homelab:
       - websecure
     servicePort: 5432
     tlsSecretName: ""
+
+# Each entry: {name, remoteKey}; remoteKey holds db-user and db-password. Role and database are created, never dropped.
+databases: []

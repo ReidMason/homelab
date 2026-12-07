@@ -21,3 +21,8 @@ jobs:
         run: |
           kubernetes-v2/charts/rustfs/tests/check-provisioning.sh
           kubernetes-v2/charts/rustfs/tests/check-alerts.sh
+      - name: Postgres render and provisioning checks
+        run: |
+          helm dependency build kubernetes-v2/charts/postgres
+          kubernetes-v2/charts/postgres/tests/render.sh
+          kubernetes-v2/charts/postgres/tests/check-provisioning.sh

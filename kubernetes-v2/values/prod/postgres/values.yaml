@@ -4,3 +4,6 @@ homelab:
   ingressRouteTcp:
     enabled: true
     host: postgres.skippythesnake.com
+databases:
+  - name: toolshed
+    remoteKey: secret/prod/toolshed
