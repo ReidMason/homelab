@@ -17,3 +17,10 @@ homelab:
     remoteKey: ""
     accessKeyProperty: access-key
     secretKeyProperty: secret-key
+  ingressRoute:
+    enabled: false
+    host: ""
+    entryPoints:
+      - websecure
+    forwardAuth:
+      enabled: false
