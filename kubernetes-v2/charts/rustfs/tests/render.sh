@@ -25,11 +25,7 @@ status=0
 for fixture in "$fixtures_dir"/*.yaml; do
   name="$(basename "$fixture" .yaml)"
   snapshot="$snapshots_dir/$name.yaml"
-  fixture_release_name="$release_name"
-  if [[ -f "$fixtures_dir/$name.release" ]]; then
-    fixture_release_name="$(<"$fixtures_dir/$name.release")"
-  fi
-  rendered="$(helm template "$fixture_release_name" "$chart_dir" --namespace "$namespace" -f "$fixture")"
+  rendered="$(helm template "$release_name" "$chart_dir" --namespace "$namespace" -f "$fixture")"
 
   if $update; then
     printf '%s\n' "$rendered" > "$snapshot"

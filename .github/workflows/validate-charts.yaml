@@ -17,3 +17,7 @@ jobs:
         run: |
           helm dependency build kubernetes-v2/charts/rustfs
           kubernetes-v2/charts/rustfs/tests/render.sh
+      - name: Rustfs provisioning and alert checks
+        run: |
+          kubernetes-v2/charts/rustfs/tests/check-provisioning.sh
+          kubernetes-v2/charts/rustfs/tests/check-alerts.sh

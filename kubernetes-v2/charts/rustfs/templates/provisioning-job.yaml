@@ -31,12 +31,12 @@ spec:
             - name: BUCKET_{{ $i }}_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: rustfs-bucket-{{ $b.name }}
+                  name: {{ include "rustfs.bucketSecretName" $b.name }}
                   key: access-key
             - name: BUCKET_{{ $i }}_SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: rustfs-bucket-{{ $b.name }}
+                  name: {{ include "rustfs.bucketSecretName" $b.name }}
                   key: secret-key
             {{- end }}
           command: ["/bin/sh", "-ec"]
