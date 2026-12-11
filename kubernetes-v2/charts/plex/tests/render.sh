@@ -36,7 +36,7 @@ reject() {
   fi
 }
 
-expect Deployment "is paused in prod" 'replicas: 0$'
+expect Deployment "runs one replica in prod" 'replicas: 1$'
 expect Deployment "uses Recreate strategy" 'type: Recreate'
 expect Deployment "image pinned to Vera's version" 'image: plexinc/pms-docker:1\.43\.5\.11079-b3b13e506$'
 reject Deployment "does not use hostNetwork" 'hostNetwork'
