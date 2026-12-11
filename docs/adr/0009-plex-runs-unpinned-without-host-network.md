@@ -12,7 +12,7 @@ The obvious shape is a node-pinned pod with `hostNetwork: true`, which keeps LAN
 
 ## Decision
 
-Plex runs as a single Recreate Deployment with no node pinning or affinity (kube1 is excluded already by its control-plane taint). The config lives on a Longhorn RWO volume (SQLite does not work on NFS), media is the existing NFS mount from `fern`, and the transcode directory is a disk-backed `emptyDir`.
+Plex runs as a single Recreate Deployment with no node pinning or affinity (kube1 is excluded already by its control-plane taint). The config lives on a Longhorn RWO volume (SQLite does not work on NFS), media is the existing NFS mount from `fern`, read-only, and the transcode directory is a disk-backed `emptyDir`.
 
 External access stays a direct router port forward of 32400 to a MetalLB `LoadBalancer` with `externalTrafficPolicy: Local`, so Plex sees real client IPs and still tells LAN from remote. Traefik and tunnels are out: Plex's terms restrict proxying media streams.
 
