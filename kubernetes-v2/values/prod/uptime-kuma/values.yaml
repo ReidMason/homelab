@@ -1,0 +1,6 @@
+replicaCount: 0
+
+homelab:
+  ingressRoute:
+    enabled: true
+    host: uptime-kuma.skippythesnake.com
