@@ -6,6 +6,11 @@ image:
 
 timezone: Europe/London
 plexUid: "1000"
+umask: "000"
+allowedNetworks: 10.128.20.0/24
+
+transcode:
+  sizeLimit: 20Gi
 
 resources:
   requests:

@@ -64,6 +64,10 @@ spec:
               value: "Europe/London"
             - name: PLEX_UID
               value: "1000"
+            - name: UMASK
+              value: "000"
+            - name: ALLOWED_NETWORKS
+              value: "10.128.20.0/24"
           ports:
             - containerPort: 32400
           resources:
@@ -80,13 +84,6 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 15
             timeoutSeconds: 3
-          livenessProbe:
-            httpGet:
-              path: /identity
-              port: 32400
-            initialDelaySeconds: 60
-            periodSeconds: 30
-            timeoutSeconds: 5
           volumeMounts:
             - name: config
               mountPath: /config
@@ -104,4 +101,5 @@ spec:
             server: fern.internal
             path: /mnt/user/Plex
         - name: transcode
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 20Gi
