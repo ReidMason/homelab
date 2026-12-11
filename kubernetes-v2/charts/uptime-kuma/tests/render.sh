@@ -20,20 +20,21 @@ if [[ "${1:-}" == "--update" ]]; then
 fi
 
 status=0
+doc_of() {
+  awk -v kind="$1" 'BEGIN { RS = "\n---\n" } $0 ~ ("(^|\n)kind: " kind "(\n|$)") { print }' <<<"$rendered"
+}
 expect() {
-  if ! grep -Eq -- "$2" <<<"$rendered"; then
-    echo "FAIL: $1 (expected /$2/)"
+  if ! grep -Eq -- "$3" <<<"$(doc_of "$1")"; then
+    echo "FAIL: $2 (expected /$3/ in $1)"
     status=1
   fi
 }
 
-expect "PVC is Longhorn" 'storageClassName: "?longhorn"?$'
-expect "Deployment uses Recreate strategy" 'type: Recreate'
-expect "Deployment mounts /app/data" 'mountPath: /app/data'
-expect "Deployment mounts the PVC" 'persistentVolumeClaim:'
-expect "IngressRoute host" 'Host\(`uptime-kuma\.skippythesnake\.com`\)'
-expect "image tag 2.5.7" 'image: "?louislam/uptime-kuma:2\.5\.7"?'
-expect "prod renders zero replicas" 'replicas: 0$'
+expect PersistentVolumeClaim "PVC is Longhorn" 'storageClassName: "?longhorn"?$'
+expect Deployment "uses Recreate strategy" 'type: Recreate'
+expect Deployment "mounts /app/data" 'mountPath: /app/data'
+expect Deployment "mounts the PVC" 'persistentVolumeClaim:'
+expect IngressRoute "is rendered" 'kind: IngressRoute'
 
 if ! diff -u "$snapshot" <(printf '%s\n' "$rendered"); then
   echo "snapshot mismatch (run with --update after an intentional change)"

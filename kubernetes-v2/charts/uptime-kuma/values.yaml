@@ -9,7 +9,6 @@ service:
   targetPort: 3001
 
 persistence:
-  enabled: true
   size: 2Gi
   storageClass: longhorn
 
@@ -20,9 +19,3 @@ homelab:
     entryPoints:
       - websecure
     servicePort: 80
-    middleware:
-      enabled: false
-      name: ""
-      namespace: ""
-    forwardAuth:
-      enabled: false

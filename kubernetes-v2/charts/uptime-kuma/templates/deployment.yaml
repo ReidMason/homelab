@@ -42,9 +42,5 @@ spec:
               mountPath: /app/data
       volumes:
         - name: data
-          {{- if .Values.persistence.enabled }}
           persistentVolumeClaim:
             claimName: uptime-kuma-data
-          {{- else }}
-          emptyDir: {}
-          {{- end }}
