@@ -1,0 +1,107 @@
+---
+# Source: plex/templates/pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: plex-config
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: "longhorn"
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+# Source: plex/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: plex
+  annotations:
+    metallb.io/address-pool: "default-pool"
+spec:
+  type: LoadBalancer
+  loadBalancerIP: "10.128.20.67"
+  externalTrafficPolicy: Local
+  selector:
+    app: plex
+  ports:
+    - name: plex
+      protocol: TCP
+      port: 32400
+      targetPort: 32400
+
+---
+# Source: plex/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plex
+  labels:
+    app: plex
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: plex
+  template:
+    metadata:
+      labels:
+        app: plex
+    spec:
+      tolerations:
+        - key: node.kubernetes.io/unreachable
+          effect: NoExecute
+          tolerationSeconds: 10
+      containers:
+        - name: plex
+          image: plexinc/pms-docker:1.43.5.11079-b3b13e506
+          env:
+            - name: TZ
+              value: "Europe/London"
+            - name: PLEX_UID
+              value: "1000"
+          ports:
+            - containerPort: 32400
+          resources:
+            limits:
+              cpu: "6"
+              memory: 6Gi
+            requests:
+              cpu: "2"
+              memory: 1Gi
+          readinessProbe:
+            httpGet:
+              path: /identity
+              port: 32400
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /identity
+              port: 32400
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /data
+              readOnly: true
+            - name: transcode
+              mountPath: /transcode
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: plex-config
+        - name: media
+          nfs:
+            server: fern.internal
+            path: /mnt/user/Plex
+        - name: transcode
+          emptyDir: {}
