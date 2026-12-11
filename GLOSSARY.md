@@ -21,3 +21,7 @@ For the remaining, genuinely uniform *fragments* duplicated across many otherwis
 ## Disaster recovery
 
 There is no etcd or cluster-state backup. The DR plan is to rebuild the control plane from source of truth: Terraform (`terraform/environments/prod`) recreates the Talos nodes, `kubernetes-v2/bootstrap.sh` reinstalls ArgoCD, and the `ApplicationSet` resyncs every app from git. App data (Longhorn volumes) is backed up separately via Longhorn's recurring jobs to NFS. See `docs/adr/0005-disaster-recovery-rebuild-from-git.md` for why this was chosen over a dedicated backup tool, and the Vault dependency this plan relies on.
+
+## Plex
+
+Plex Media Server is the one media service still outside the cluster, on the Vera VM (same Proxmox host as the cluster nodes). It runs unpinned and without host networking once migrated, with its config volume on Longhorn and its media on the NFS share from `fern`. See `docs/adr/0009-plex-runs-unpinned-without-host-network.md` for why it avoids `hostNetwork` and node pinning.
