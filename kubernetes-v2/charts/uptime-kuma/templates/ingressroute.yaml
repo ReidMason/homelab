@@ -1,0 +1,1 @@
+{{ include "common.ingressRoute" (dict "name" "uptime-kuma" "ingressRoute" .Values.homelab.ingressRoute) }}

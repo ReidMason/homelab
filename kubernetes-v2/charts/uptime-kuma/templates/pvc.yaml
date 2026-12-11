@@ -1,0 +1,3 @@
+{{- if .Values.persistence.enabled }}
+{{- include "common.persistentStorage" (dict "pvcName" "uptime-kuma-data" "size" .Values.persistence.size "storageClass" .Values.persistence.storageClass) }}
+{{- end }}
