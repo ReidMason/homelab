@@ -11,6 +11,17 @@ env:
     value: rustfs.rustfs.svc.cluster.local:9000
   - name: S3_BUCKET
     value: toolshed
+  - name: DATA_DIR
+    value: /data
+
+storage:
+  mountPath: /data
+  nfs:
+    enabled: true
+    server: fern.internal
+    path: /mnt/user/kubernetes/toolshed
+    size: 250Gi
+    claimName: toolshed-data
 
 externalSecret:
   enabled: true
