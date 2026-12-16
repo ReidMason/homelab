@@ -1,9 +1,0 @@
-apiVersion: v2
-name: relay
-description: Relay - homelab event bus (ingest + notifier)
-type: application
-version: 0.1.0
-dependencies:
-  - name: common
-    version: 0.6.0
-    repository: "file://../common"

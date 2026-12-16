@@ -1,3 +1,0 @@
-homelab:
-  ingressRouteTcp:
-    enabled: false

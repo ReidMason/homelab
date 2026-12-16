@@ -11,9 +11,9 @@ templates/pvc.yaml. Call with a dict:
 
 storageClassName is always quoted, matching most existing plain-PVC callers (qbittorrent,
 homeassistant, matter-server, radarr, sonarr) and preserving `""`'s "no dynamic provisioner"
-meaning. nats/postgres currently emit it unquoted; adopting this fragment changes their
-rendered bytes (not their semantics, since their values are non-empty strings) - expected, not
-a bug, when their rollout issues land.
+meaning. postgres currently emits it unquoted; adopting this fragment changes its
+rendered bytes (not its semantics, since its value is a non-empty string) - expected, not
+a bug, when its rollout issues land.
 */}}
 {{- define "common.persistentStorage" -}}
 {{- if .storageClass }}
