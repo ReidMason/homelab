@@ -1,4 +1,0 @@
-{{- include "common.ingressRoute" (dict
-  "name" "relay-ingest"
-  "ingressRoute" .Values.ingest.homelab.ingressRoute
-) }}
