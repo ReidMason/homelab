@@ -10,6 +10,17 @@ spec:
   groups:
     - name: sonarr
       rules:
+        - alert: SonarrDown
+          expr: |
+            up{namespace="{{ .Release.Namespace }}", service="sonarr"} == 0
+            or absent(up{namespace="{{ .Release.Namespace }}", service="sonarr"})
+          for: 5m
+          labels:
+            severity: critical
+            app: sonarr
+          annotations:
+            summary: "Sonarr is unreachable"
+            description: "Prometheus has not been able to scrape Sonarr's metrics for 5 minutes."
         - alert: SonarrDownloadClientUnavailable
           expr: sonarr_system_health_issues{source=~".*DownloadClient.*"} > 0
           for: 10m

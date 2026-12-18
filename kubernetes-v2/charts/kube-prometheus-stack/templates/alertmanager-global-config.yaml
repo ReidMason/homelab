@@ -31,6 +31,22 @@ spec:
           value: warning
       equal:
         - app
+    - sourceMatch:
+        - name: alertname
+          value: UnraidNvmeTempCritical
+      targetMatch:
+        - name: alertname
+          value: UnraidNvmeTempHigh
+      equal:
+        - device
+    - sourceMatch:
+        - name: alertname
+          value: UnraidArrayDriveTempCritical
+      targetMatch:
+        - name: alertname
+          value: UnraidArrayDriveTempHigh
+      equal:
+        - disk
   receivers:
     - name: "null"
     - name: discord-critical
