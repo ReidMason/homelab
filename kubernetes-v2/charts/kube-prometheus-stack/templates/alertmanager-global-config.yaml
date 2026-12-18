@@ -13,6 +13,10 @@ spec:
         matchers:
           - name: alertname
             value: Watchdog
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            value: InfoInhibitor
       - receiver: discord-critical
         matchers:
           - name: severity
