@@ -11,7 +11,7 @@ spec:
     - name: unraid
       rules:
         - alert: UnraidHostDown
-          expr: up{job="{{ .Values.homelab.unraid.job }}"} == 0
+          expr: up{job="{{ .Values.homelab.unraid.job }}"} == 0 or absent(up{job="{{ .Values.homelab.unraid.job }}"})
           for: 5m
           labels:
             severity: critical
@@ -19,6 +19,15 @@ spec:
           annotations:
             summary: "Unraid node exporter is unreachable"
             description: "Prometheus has not been able to scrape the Unraid host for 5 minutes."
+        - alert: UnraidSmartExporterDown
+          expr: up{job="{{ .Values.homelab.unraid.smartJob }}"} == 0 or absent(up{job="{{ .Values.homelab.unraid.smartJob }}"})
+          for: 5m
+          labels:
+            severity: warning
+            app: unraid
+          annotations:
+            summary: "Unraid SMART exporter is unreachable"
+            description: "Prometheus has not been able to scrape the SMART exporter for 5 minutes. Drive temperature alerts are not evaluating."
         - alert: UnraidRootDiskSpaceLow
           expr: node_filesystem_avail_bytes{job="{{ .Values.homelab.unraid.job }}", mountpoint="/"} / node_filesystem_size_bytes{job="{{ .Values.homelab.unraid.job }}", mountpoint="/"} < 0.1
           for: 15m

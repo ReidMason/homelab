@@ -11,7 +11,7 @@ spec:
     - name: logging
       rules:
         - alert: LokiDown
-          expr: up{job="{{ .Values.homelab.logging.lokiJob }}"} == 0
+          expr: up{job="{{ .Values.homelab.logging.lokiJob }}"} == 0 or absent(up{job="{{ .Values.homelab.logging.lokiJob }}"})
           for: 5m
           labels:
             severity: critical
@@ -20,7 +20,7 @@ spec:
             summary: "Loki is unreachable"
             description: "Prometheus has not been able to scrape Loki for 5 minutes. Logs, including fern's remote syslog, are not being durably stored."
         - alert: AlloyDown
-          expr: up{job="{{ .Values.homelab.logging.alloyJob }}"} == 0
+          expr: up{job="{{ .Values.homelab.logging.alloyJob }}"} == 0 or absent(up{job="{{ .Values.homelab.logging.alloyJob }}"})
           for: 5m
           labels:
             severity: critical
