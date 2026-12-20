@@ -1,6 +1,6 @@
 image:
   repository: portainer/portainer-ce
-  tag: "2.45.5-alpine"
+  tag: "2.45.6-alpine"
 
 persistence:
   enabled: true
