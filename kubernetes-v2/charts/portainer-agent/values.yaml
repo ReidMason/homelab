@@ -1,6 +1,6 @@
 image:
   repository: portainer/agent
-  tag: "3.2.0"
+  tag: "3.2.1"
 
 homelab:
   ingressRoute:
