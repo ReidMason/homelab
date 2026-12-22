@@ -1,0 +1,13 @@
+image:
+  repository: example/app
+  tag: "1.0.0"
+containerPort: 8080
+rollout: surgeFirst
+storage:
+  mountPath: /data
+  nfs:
+    enabled: true
+    server: nas.example
+    path: /mnt/data
+    size: 1Gi
+    claimName: app-data

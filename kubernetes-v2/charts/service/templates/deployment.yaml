@@ -9,8 +9,16 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
+      {{- if eq .Values.rollout "surgeFirst" }}
+      {{- if .Values.storage.pvc.enabled }}
+      {{- fail "rollout: surgeFirst is incompatible with storage.pvc (ReadWriteOnce volumes deadlock on Multi-Attach)" }}
+      {{- end }}
+      maxSurge: 1
+      maxUnavailable: 0
+      {{- else }}
       maxSurge: 0
       maxUnavailable: 1
+      {{- end }}
   selector:
     matchLabels:
       app: {{ .Release.Name }}
