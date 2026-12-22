@@ -6,6 +6,7 @@
   "timezone": "Europe/London",
   "schedule": ["before 6am"],
   "minimumReleaseAge": "3 days",
+  "platformAutomerge": true,
   "argocd": {
     "managerFilePatterns": ["/^kubernetes-v2/argocd/.+\\.ya?ml$/"]
   },
@@ -58,7 +59,6 @@
       "minimumReleaseAge": null,
       "schedule": ["at any time"],
       "automerge": true,
-      "ignoreTests": true,
       "labels": []
     }
   ]
