@@ -61,7 +61,7 @@ spec:
           tolerationSeconds: 10
       containers:
         - name: rustfs
-          image: rustfs/rustfs:1.0.7
+          image: rustfs/rustfs:fixture
           ports:
             - name: s3
               containerPort: 9000
