@@ -4,6 +4,8 @@ image:
 
 containerPort: 8080
 
+rollout: stopFirst
+
 service:
   port: 80
 
