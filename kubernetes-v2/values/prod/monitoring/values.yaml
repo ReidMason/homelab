@@ -1,8 +1,10 @@
 kube-prometheus-stack:
   grafana:
     deploymentStrategy:
-      type: Recreate
-      rollingUpdate: null
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
     persistence:
       enabled: true
       storageClassName: longhorn
