@@ -1,5 +1,8 @@
 image:
   tag: fixture
+provisioning:
+  image:
+    tag: fixture
 homelab:
   externalSecret:
     remoteKey: secret/prod/rustfs

@@ -7,7 +7,7 @@ job="$(awk '/^kind: Job/{f=1} f' <<<"$out" | awk 'NR>1 && /^---/{exit} {print}')
 fail() { echo "FAIL: $1"; exit 1; }
 [[ -n "$job" ]] || fail "no Job rendered"
 grep -q 'argocd.argoproj.io/hook: PostSync' <<<"$job" || fail "missing PostSync hook"
-grep -q 'image: rustfs/rc:v' <<<"$job" || fail "provisioning image is not rustfs/rc"
+grep -q 'image: rustfs/rc:' <<<"$job" || fail "provisioning image is not rustfs/rc"
 if grep -Eqi 'minio|\bmc\b' <<<"$job"; then fail "minio mc referenced"; fi
 if grep -Eqi 'rc (rb|rm)|admin (user|policy|group) (rm|remove|delete)|admin user disable|--force' <<<"$job"; then fail "delete command present"; fi
 for b in alpha beta; do
