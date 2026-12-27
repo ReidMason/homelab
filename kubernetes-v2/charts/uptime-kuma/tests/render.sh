@@ -11,7 +11,7 @@ chart_dir="$(dirname "$script_dir")"
 prod_values="$chart_dir/../../values/prod/uptime-kuma/values.yaml"
 snapshot="$script_dir/snapshots/prod.yaml"
 
-rendered="$(helm template uptime-kuma "$chart_dir" --namespace uptime-kuma -f "$prod_values")"
+rendered="$(helm template uptime-kuma "$chart_dir" --namespace uptime-kuma -f "$prod_values" --set image.tag=fixture)"
 
 if [[ "${1:-}" == "--update" ]]; then
   printf '%s\n' "$rendered" > "$snapshot"
@@ -36,7 +36,8 @@ expect Deployment "mounts /app/data" 'mountPath: /app/data'
 expect Deployment "mounts the PVC" 'persistentVolumeClaim:'
 expect IngressRoute "is rendered" 'kind: IngressRoute'
 
-if ! diff -u "$snapshot" <(printf '%s\n' "$rendered"); then
+# Helm 3 and 4 differ in blank lines between documents
+if ! diff -uB "$snapshot" <(printf '%s\n' "$rendered"); then
   echo "snapshot mismatch (run with --update after an intentional change)"
   status=1
 fi

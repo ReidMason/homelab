@@ -39,7 +39,8 @@ for fixture in "$fixtures_dir"/*.yaml; do
     continue
   fi
 
-  if ! diff -u "$snapshot" <(printf '%s\n' "$rendered"); then
+  # Helm 3 and 4 differ in blank lines between documents
+  if ! diff -uB "$snapshot" <(printf '%s\n' "$rendered"); then
     echo "snapshot mismatch for fixture '$name'"
     status=1
   fi
