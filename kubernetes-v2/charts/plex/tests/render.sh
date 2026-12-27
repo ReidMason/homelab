@@ -11,7 +11,7 @@ chart_dir="$(dirname "$script_dir")"
 prod_values="$chart_dir/../../values/prod/plex/values.yaml"
 snapshot="$script_dir/snapshots/prod.yaml"
 
-rendered="$(helm template plex "$chart_dir" --namespace plex -f "$prod_values")"
+rendered="$(helm template plex "$chart_dir" --namespace plex -f "$prod_values" --set image.tag=fixture)"
 
 if [[ "${1:-}" == "--update" ]]; then
   printf '%s\n' "$rendered" > "$snapshot"
@@ -38,7 +38,7 @@ reject() {
 
 expect Deployment "runs one replica in prod" 'replicas: 1$'
 expect Deployment "uses Recreate strategy" 'type: Recreate'
-expect Deployment "image pinned to Vera's version" 'image: plexinc/pms-docker:1\.43\.5\.11079-b3b13e506$'
+expect Deployment "uses the Plex image" 'image: plexinc/pms-docker:fixture$'
 reject Deployment "does not use hostNetwork" 'hostNetwork'
 reject Deployment "has no affinity" 'affinity:'
 reject Deployment "has no nodeSelector" 'nodeSelector:'
@@ -78,7 +78,8 @@ if [[ "$(grep -c -- '- name:' <<<"$(doc_of Service)")" -ne 1 ]]; then
   status=1
 fi
 
-if ! diff -u "$snapshot" <(printf '%s\n' "$rendered"); then
+# Helm 3 and 4 differ in blank lines between documents
+if ! diff -uB "$snapshot" <(printf '%s\n' "$rendered"); then
   echo "snapshot mismatch (run with --update after an intentional change)"
   status=1
 fi

@@ -16,6 +16,7 @@ spec:
   nfs:
     server: "10.0.0.5"
     path: "/mnt/data/app"
+
 ---
 # Source: service/templates/pvc.yaml
 apiVersion: v1
