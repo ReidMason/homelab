@@ -44,6 +44,11 @@ loki:
   gateway:
     enabled: false
 
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+
   # Zero out replica counts of deployment modes other than SingleBinary
   backend:
     replicas: 0
