@@ -34,6 +34,24 @@ spec:
               protocol: TCP
             - containerPort: 67
             - containerPort: 80
+          startupProbe:
+            exec:
+              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
           env:
             - name: PIHOLE_UID
               value: {{ .Values.persistence.uid | quote }}

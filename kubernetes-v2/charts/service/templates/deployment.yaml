@@ -40,18 +40,23 @@ spec:
           ports:
             - containerPort: {{ .Values.containerPort }}
           {{- if .Values.probes.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.probes.livenessPath | default .Values.probes.path }}
+              port: {{ .Values.containerPort }}
+            periodSeconds: 5
+            failureThreshold: 60
+            timeoutSeconds: 3
           readinessProbe:
             httpGet:
               path: {{ .Values.probes.path }}
               port: {{ .Values.containerPort }}
-            initialDelaySeconds: 60
             periodSeconds: 15
             timeoutSeconds: 3
           livenessProbe:
             httpGet:
-              path: {{ .Values.probes.path }}
+              path: {{ .Values.probes.livenessPath | default .Values.probes.path }}
               port: {{ .Values.containerPort }}
-            initialDelaySeconds: 20
             periodSeconds: 15
             timeoutSeconds: 3
           {{- end }}

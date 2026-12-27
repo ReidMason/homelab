@@ -12,6 +12,8 @@ service:
 probes:
   enabled: false
   path: ""
+  # Set when path checks a dependency, so its outage does not restart the app
+  livenessPath: ""
 
 env: []
 # - name: DOMAINS

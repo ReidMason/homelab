@@ -4,6 +4,11 @@ image:
 
 containerPort: 8080
 
+probes:
+  enabled: true
+  path: /api/health
+  livenessPath: /
+
 env:
   - name: PUBLIC_BASE_URL
     value: https://plex-ani-sync.skippythesnake.com
