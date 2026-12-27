@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd-alerts
+  labels:
+    name: argocd-alerts
+    release: monitoring
+spec:
+  groups:
+    - name: argocd
+      rules:
+        - alert: ArgoCDMetricsMissing
+          expr: absent(argocd_app_info)
+          for: 10m
+          labels:
+            severity: critical
+            app: argocd
+          annotations:
+            summary: "Argo CD metrics are missing"
+            description: "Prometheus has had no Argo CD Application metrics for 10 minutes. Sync and health alerts are not evaluating."
+        # Aggregated by name so a change in another label (e.g. operation) doesn't restart the "for" timer.
+        - alert: ArgoCDAppOutOfSync
+          expr: max by (name) (argocd_app_info{sync_status!="Synced"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+            app: argocd
+          annotations:
+            summary: 'Argo CD Application {{ "{{" }} $labels.name {{ "}}" }} is not synced'
+            description: '{{ "{{" }} $labels.name {{ "}}" }} has not been Synced for 30 minutes.'
+        - alert: ArgoCDAppUnhealthy
+          expr: max by (name) (argocd_app_info{health_status=~"Degraded|Missing|Unknown"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+            app: argocd
+          annotations:
+            summary: 'Argo CD Application {{ "{{" }} $labels.name {{ "}}" }} is unhealthy'
+            description: '{{ "{{" }} $labels.name {{ "}}" }} has been Degraded, Missing or Unknown for 15 minutes.'
