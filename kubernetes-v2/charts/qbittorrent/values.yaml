@@ -14,7 +14,7 @@ image:
     tag: "libtorrentv1-5.3.0_v1.2.20-ls141"
   prowlarr:
     repository: linuxserver/prowlarr
-    tag: "3.1.0"
+    tag: "3.2.1"
   flaresolverr:
     repository: ghcr.io/flaresolverr/flaresolverr
     tag: "v3.5.2"
