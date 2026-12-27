@@ -40,10 +40,19 @@ spec:
         - alert: LonghornBackupStale
           # 0 means never backed up, so only alert once the volume is itself 36h old
           expr: |
-            time() - (max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) > 0) > 36 * 3600
-            or (
-              max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) == 0
-              and on (volume) longhorn_volume_last_backup_at offset 36h
+            (
+              time() - (max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) > 0) > 36 * 3600
+              or (
+                max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) == 0
+                and on (volume) longhorn_volume_last_backup_at offset 36h
+              )
+            )
+            unless on (pvc_namespace, pvc) label_replace(
+              label_replace(
+                kube_persistentvolumeclaim_info{storageclass="{{ .Values.homelab.noBackupStorageClass.name }}"},
+                "pvc", "$1", "persistentvolumeclaim", "(.*)"
+              ),
+              "pvc_namespace", "$1", "namespace", "(.*)"
             )
           for: 15m
           labels:

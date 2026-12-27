@@ -117,6 +117,28 @@ tests:
           - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
             exp_annotations: *stale
 
+  - name: only volumes on the no-backup storage class are exempt from stale backup alerts
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app"}
+        values: 0x1100
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-2", pvc="data", pvc_namespace="metrics"}
+        values: 0x1100
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-3", pvc="old", pvc_namespace="metrics"}
+        values: 1x1100
+      - series: kube_persistentvolumeclaim_info{namespace="app", persistentvolumeclaim="data", storageclass="longhorn"}
+        values: 1x1100
+      - series: kube_persistentvolumeclaim_info{namespace="metrics", persistentvolumeclaim="data", storageclass="longhorn-no-backup"}
+        values: 1x1100
+      - series: kube_persistentvolumeclaim_info{namespace="metrics", persistentvolumeclaim="old", storageclass="longhorn-no-backup"}
+        values: 1x1100
+    alert_rule_test:
+      - alertname: LonghornBackupStale
+        eval_time: 85h
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
+            exp_annotations: *stale
+
   - name: failed backup
     interval: 5m
     input_series:
