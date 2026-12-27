@@ -44,7 +44,7 @@ kube-prometheus-stack:
       storageSpec:
         volumeClaimTemplate:
           spec:
-            storageClassName: longhorn
+            storageClassName: longhorn-no-backup
             accessModes: ["ReadWriteOnce"]
             resources:
               requests:
@@ -122,7 +122,7 @@ kube-prometheus-stack:
       storage:
         volumeClaimTemplate:
           spec:
-            storageClassName: longhorn
+            storageClassName: longhorn-no-backup
             accessModes: ["ReadWriteOnce"]
             resources:
               requests:

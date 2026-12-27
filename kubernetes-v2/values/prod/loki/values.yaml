@@ -31,7 +31,7 @@ loki:
     replicas: 1
     persistence:
       enabled: true
-      storageClass: longhorn
+      storageClass: longhorn-no-backup
       size: 10Gi
     resources:
       requests:

@@ -19,6 +19,8 @@ homelab:
     host: longhorn.skippythesnake.com
   backup:
     enabled: true
+  noBackupStorageClass:
+    enabled: true
   trim:
     enabled: true
   metrics:
