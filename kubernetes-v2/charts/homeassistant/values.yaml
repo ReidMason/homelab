@@ -4,7 +4,7 @@ hostNetwork: false
 
 image:
   repository: homeassistant/home-assistant
-  tag: "stable"
+  tag: "2026.8.1"
 
 env:
   tz: Europe/London
