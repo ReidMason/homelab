@@ -2,7 +2,7 @@ replicaCount: 1
 
 image:
   repository: linuxserver/radarr
-  tag: "7.0.3"
+  tag: "7.1.2"
 
 env:
   puid: "99"
