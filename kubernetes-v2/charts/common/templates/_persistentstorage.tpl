@@ -35,6 +35,8 @@ apiVersion: v1
 kind: PersistentVolume
 metadata:
   name: {{ .pvName }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     app.kubernetes.io/instance: {{ .pvcName }}
 spec:

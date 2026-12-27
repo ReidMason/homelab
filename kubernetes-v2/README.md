@@ -46,12 +46,9 @@ Used for `vault-approle-eso` in the `external-secrets` namespace. Plain `kubectl
 
 ## Removing an app
 
-Deleting `values/prod/<app>/` removes the app's workloads but not its data. PVCs and chart-managed Namespaces carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`, and Argo CD never deletes the namespaces it creates through `CreateNamespace=true`. Adding the folder back under the same name reuses the PVCs. Renaming it creates a new namespace with new, empty volumes; the old data stays in the old namespace.
+Deleting `values/prod/<app>/` removes the app's workloads but not its data. PVCs, the hand-written NFS PersistentVolumes and chart-managed Namespaces carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`, and Argo CD never deletes the namespaces it creates through `CreateNamespace=true`. PVCs created by a StatefulSet (Loki, Prometheus, Alertmanager) are kept too.
 
-Exceptions:
-
-- **Loki:** its PVC comes from a StatefulSet that deletes it when the app is removed, so its Longhorn volume is lost.
-- **Apps with an NFS PersistentVolume:** the Application stays in `Deleting` until the PVC is deleted, because the PV is still bound to it. The files on the NFS share are not touched.
+Adding the folder back under the same name reuses the PVCs and PVs, as long as neither was deleted in between. Renaming the folder creates a new namespace: Longhorn volumes start empty and the old data stays in the old namespace, while NFS apps point at the same share and see the same files. Pi-hole's PV name is fixed, so delete its old PVC and PV before renaming it.
 
 ### Deleting the data on purpose
 
@@ -59,19 +56,26 @@ This is a manual step, and deleting a Longhorn PVC deletes its volume straight a
 
 1. Delete `values/prod/<app>/`, merge, and wait for the app's pods to stop.
 2. If you might need the data again, check in the Longhorn UI that the volume has a recent backup.
-3. List the PVCs, then delete the ones you no longer need:
+3. List the PVCs and note the `VOLUME` of any NFS ones, then delete the PVCs you no longer need:
 
    ```bash
    kubectl get pvc -n <app>
    kubectl delete pvc -n <app> <pvc>
    ```
 
-4. Once nothing in the namespace is needed, delete it. This also deletes any PVC still in it:
+4. For each NFS PVC you deleted, delete its PV, which is now `Released`. Do this after the PVC, because a bound PV hangs in `Terminating`. A `Released` PV can't be bound again, so leaving it behind blocks adding the app back. The files on the NFS share are not touched. Longhorn PVs are removed with their PVC.
+
+   ```bash
+   kubectl get pv
+   kubectl delete pv <pv>
+   ```
+
+5. Once nothing in the namespace is needed, delete it. This also deletes any PVC still in it, so repeat step 4 for any NFS PV that leaves `Released`:
 
    ```bash
    kubectl delete namespace <app>
    ```
 
-5. Delete what is stored outside the cluster, if it is no longer needed: the app's directory on the NFS share, and the volume's backups in the Longhorn UI.
+6. Delete what is stored outside the cluster, if it is no longer needed: the app's directory on the NFS share, and the volume's backups in the Longhorn UI.
 
-If a chart drops a PVC while the app stays, the app shows `OutOfSync` until that PVC is deleted as in step 3.
+If a chart drops a PVC or PV while the app stays, the app shows `OutOfSync` until they are deleted as in steps 3 and 4.

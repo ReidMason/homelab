@@ -33,6 +33,7 @@ loki:
       enabled: true
       storageClass: longhorn
       size: 10Gi
+      enableStatefulSetAutoDeletePVC: false
     resources:
       requests:
         cpu: 100m
