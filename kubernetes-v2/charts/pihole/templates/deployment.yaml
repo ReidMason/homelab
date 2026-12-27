@@ -1,3 +1,4 @@
+{{- $dnsCheck := `["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]` }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,6 +7,11 @@ metadata:
     app: pihole
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: pihole
@@ -36,19 +42,19 @@ spec:
             - containerPort: 80
           startupProbe:
             exec:
-              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+              command: {{ $dnsCheck }}
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 60
           readinessProbe:
             exec:
-              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+              command: {{ $dnsCheck }}
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             exec:
-              command: ["dig", "+short", "+norecurse", "+retry=0", "+time=2", "@127.0.0.1", "pi.hole"]
+              command: {{ $dnsCheck }}
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 5
