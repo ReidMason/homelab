@@ -1,7 +1,0 @@
-namespace: paperless
-
-resources:
-  - namespace.yaml
-  - paperless.yaml
-  - ingress.yaml
-  - secret-paperless.yaml
