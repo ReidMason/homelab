@@ -35,6 +35,26 @@
       "automerge": true
     },
     {
+      "description": "Critical infrastructure: review minor updates individually",
+      "matchUpdateTypes": ["minor"],
+      "matchPackageNames": [
+        "argo-cd",
+        "cert-manager",
+        "external-secrets",
+        "ghcr.io/goauthentik/server",
+        "metallb",
+        "traefik"
+      ],
+      "groupName": null,
+      "automerge": false
+    },
+    {
+      "description": "Longhorn doesn't support downgrades: review every update individually",
+      "matchPackageNames": ["longhorn"],
+      "groupName": null,
+      "automerge": false
+    },
+    {
       "description": "HashiCorp CI breach (HCSEC-2026-64): delay HashiCorp artifacts",
       "matchPackageNames": ["hashicorp/**"],
       "minimumReleaseAge": "14 days",
