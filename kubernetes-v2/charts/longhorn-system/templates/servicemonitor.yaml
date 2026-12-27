@@ -5,6 +5,7 @@ metadata:
   name: longhorn-prometheus-servicemonitor
   labels:
     name: longhorn-prometheus-servicemonitor
+    release: monitoring
 spec:
   selector:
     matchLabels:
