@@ -35,16 +35,9 @@
       "automerge": true
     },
     {
-      "description": "Critical infrastructure: review minor updates individually",
+      "description": "Authentik doesn't support downgrades: review minor updates individually",
       "matchUpdateTypes": ["minor"],
-      "matchPackageNames": [
-        "argo-cd",
-        "cert-manager",
-        "external-secrets",
-        "ghcr.io/goauthentik/server",
-        "metallb",
-        "traefik"
-      ],
+      "matchPackageNames": ["ghcr.io/goauthentik/server"],
       "groupName": null,
       "automerge": false
     },
