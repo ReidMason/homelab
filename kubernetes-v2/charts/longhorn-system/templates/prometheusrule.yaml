@@ -1,0 +1,76 @@
+{{- if .Values.homelab.metrics.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn-alerts
+  labels:
+    name: longhorn-alerts
+    release: monitoring
+spec:
+  groups:
+    - name: longhorn
+      rules:
+        - alert: LonghornMetricsMissing
+          expr: absent(longhorn_volume_robustness)
+          for: 10m
+          labels:
+            severity: critical
+            app: longhorn
+          annotations:
+            summary: "Longhorn metrics are missing"
+            description: "Prometheus has had no Longhorn volume metrics for 10 minutes. The other Longhorn alerts are not evaluating."
+        - alert: LonghornVolumeFaulted
+          expr: max by (volume, pvc, pvc_namespace) (longhorn_volume_robustness{state="faulted"}) == 1
+          for: 5m
+          labels:
+            severity: critical
+            app: longhorn
+          annotations:
+            summary: "Longhorn volume is faulted"
+            description: 'Volume {{ "{{" }} $labels.volume {{ "}}" }} ({{ "{{" }} $labels.pvc_namespace {{ "}}" }}/{{ "{{" }} $labels.pvc {{ "}}" }}) has no usable replica.'
+        - alert: LonghornVolumeDegraded
+          expr: max by (volume, pvc, pvc_namespace) (longhorn_volume_robustness{state="degraded"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+            app: longhorn
+          annotations:
+            summary: "Longhorn volume is degraded"
+            description: 'Volume {{ "{{" }} $labels.volume {{ "}}" }} ({{ "{{" }} $labels.pvc_namespace {{ "}}" }}/{{ "{{" }} $labels.pvc {{ "}}" }}) has been missing a healthy replica for 30 minutes.'
+        - alert: LonghornBackupStale
+          # 0 means never backed up, so only alert once the volume is itself 36h old
+          expr: |
+            time() - (max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) > 0) > 36 * 3600
+            or (
+              max by (volume, pvc, pvc_namespace) (longhorn_volume_last_backup_at) == 0
+              and on (volume) longhorn_volume_last_backup_at offset 36h
+            )
+          for: 15m
+          labels:
+            severity: warning
+            app: longhorn
+          annotations:
+            summary: "Longhorn volume has no recent backup"
+            description: 'Volume {{ "{{" }} $labels.volume {{ "}}" }} ({{ "{{" }} $labels.pvc_namespace {{ "}}" }}/{{ "{{" }} $labels.pvc {{ "}}" }}) has no successful backup from the last 36 hours.'
+        - alert: LonghornBackupFailed
+          # 4 is Error in longhorn-manager's getBackupStateValue
+          expr: max by (volume, backup) (longhorn_backup_state) == 4
+          for: 5m
+          labels:
+            severity: warning
+            app: longhorn
+          annotations:
+            summary: "Longhorn backup failed"
+            description: 'Backup {{ "{{" }} $labels.backup {{ "}}" }} of volume {{ "{{" }} $labels.volume {{ "}}" }} ended in error.'
+        - alert: LonghornNodeStorageFillingUp
+          expr: |
+            max by (node) (longhorn_node_storage_usage_bytes)
+            / max by (node) (longhorn_node_storage_capacity_bytes) > 0.8
+          for: 15m
+          labels:
+            severity: warning
+            app: longhorn
+          annotations:
+            summary: "Longhorn node storage is above 80% full"
+            description: 'Longhorn storage on {{ "{{" }} $labels.node {{ "}}" }} has been above 80% used for 15 minutes.'
+{{- end }}

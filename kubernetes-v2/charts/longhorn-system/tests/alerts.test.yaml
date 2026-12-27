@@ -1,0 +1,153 @@
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 5m
+
+tests:
+  - name: healthy volume with daily backups triggers nothing
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="healthy"}
+        values: 1x600
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="degraded"}
+        values: 0x600
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="faulted"}
+        values: 0x600
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="unknown"}
+        values: 0x600
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app"}
+        values: 1x287 86400x312
+      - series: longhorn_backup_state{pod="m1", volume="pvc-1", backup="backup-1", recurring_job="daily-backup"}
+        values: 0 1 2 3x597
+      - series: longhorn_node_storage_usage_bytes{node="kube2", pod="m1"}
+        values: 80x600
+      - series: longhorn_node_storage_capacity_bytes{node="kube2", pod="m1"}
+        values: 100x600
+    promql_expr_test:
+      - expr: count(ALERTS) or vector(0)
+        eval_time: 1h
+        exp_samples: [{labels: "{}", value: 0}]
+      - expr: count(ALERTS) or vector(0)
+        eval_time: 35h
+        exp_samples: [{labels: "{}", value: 0}]
+      - expr: count(ALERTS) or vector(0)
+        eval_time: 49h
+        exp_samples: [{labels: "{}", value: 0}]
+
+  - name: metrics missing
+    interval: 5m
+    input_series: []
+    alert_rule_test:
+      - alertname: LonghornMetricsMissing
+        eval_time: 5m
+        exp_alerts: []
+      - alertname: LonghornMetricsMissing
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {severity: critical, app: longhorn}
+            exp_annotations:
+              summary: Longhorn metrics are missing
+              description: Prometheus has had no Longhorn volume metrics for 10 minutes. The other Longhorn alerts are not evaluating.
+
+  - name: faulted volume
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="faulted"}
+        values: 1x10
+    alert_rule_test:
+      - alertname: LonghornVolumeFaulted
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels: {severity: critical, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
+            exp_annotations:
+              summary: Longhorn volume is faulted
+              description: Volume pvc-1 (app/data) has no usable replica.
+      - alertname: LonghornVolumeDegraded
+        eval_time: 50m
+        exp_alerts: []
+
+  - name: degraded volume keeps its timer when another node takes ownership
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_robustness{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app", state="degraded"}
+        values: 1x3 stale
+      - series: longhorn_volume_robustness{node="kube3", pod="m2", volume="pvc-1", pvc="data", pvc_namespace="app", state="degraded"}
+        values: _x4 1x6
+    alert_rule_test:
+      - alertname: LonghornVolumeDegraded
+        eval_time: 25m
+        exp_alerts: []
+      - alertname: LonghornVolumeDegraded
+        eval_time: 30m
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
+            exp_annotations:
+              summary: Longhorn volume is degraded
+              description: Volume pvc-1 (app/data) has been missing a healthy replica for 30 minutes.
+
+  - name: stale backup
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app"}
+        values: 1x500
+    alert_rule_test:
+      - alertname: LonghornBackupStale
+        eval_time: 36h
+        exp_alerts: []
+      - alertname: LonghornBackupStale
+        eval_time: 37h
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
+            exp_annotations: &stale
+              summary: Longhorn volume has no recent backup
+              description: Volume pvc-1 (app/data) has no successful backup from the last 36 hours.
+
+  - name: never backed up volume alerts only after the grace period
+    interval: 5m
+    input_series:
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app"}
+        values: _x576 0x500
+    alert_rule_test:
+      - alertname: LonghornBackupStale
+        eval_time: 83h
+        exp_alerts: []
+      - alertname: LonghornBackupStale
+        eval_time: 85h
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, pvc: data, pvc_namespace: app}
+            exp_annotations: *stale
+
+  - name: failed backup
+    interval: 5m
+    input_series:
+      - series: longhorn_backup_state{pod="m1", volume="pvc-1", backup="backup-1", recurring_job=""}
+        values: 2 4x10
+      - series: longhorn_backup_state{pod="m1", volume="pvc-1", backup="backup-2", recurring_job="weekly-backup"}
+        values: 3x10
+    alert_rule_test:
+      - alertname: LonghornBackupFailed
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, backup: backup-1}
+            exp_annotations:
+              summary: Longhorn backup failed
+              description: Backup backup-1 of volume pvc-1 ended in error.
+
+  - name: node storage above 80%
+    interval: 5m
+    input_series:
+      - series: longhorn_node_storage_usage_bytes{node="kube2", pod="m1"}
+        values: 81x10
+      - series: longhorn_node_storage_capacity_bytes{node="kube2", pod="m1"}
+        values: 100x10
+    alert_rule_test:
+      - alertname: LonghornNodeStorageFillingUp
+        eval_time: 10m
+        exp_alerts: []
+      - alertname: LonghornNodeStorageFillingUp
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, node: kube2}
+            exp_annotations:
+              summary: Longhorn node storage is above 80% full
+              description: Longhorn storage on kube2 has been above 80% used for 15 minutes.
