@@ -1,0 +1,106 @@
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: healthy certificate fires nothing
+    interval: 1m
+    input_series:
+      - series: certmanager_certificate_expiration_timestamp_seconds{name="skippythesnake", namespace="traefik"}
+        values: 2592000x120
+      - series: certmanager_certificate_ready_status{name="skippythesnake", namespace="traefik", condition="True"}
+        values: 1x120
+      - series: certmanager_certificate_ready_status{name="skippythesnake", namespace="traefik", condition="False"}
+        values: 0x120
+    promql_expr_test:
+      - expr: ALERTS
+        eval_time: 2h
+        exp_samples: []
+
+  - name: missing metrics
+    interval: 1m
+    alert_rule_test:
+      - alertname: CertManagerMetricsMissing
+        eval_time: 9m
+        exp_alerts: []
+      - alertname: CertManagerMetricsMissing
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              app: cert-manager
+            exp_annotations:
+              summary: "cert-manager metrics are missing"
+              description: "Prometheus has had no cert-manager certificate metrics for 10 minutes. Certificate alerts are not evaluating."
+
+  - name: certificate not ready
+    interval: 1m
+    input_series:
+      - series: certmanager_certificate_ready_status{name="skippythesnake", namespace="traefik", condition="True"}
+        values: 0x60
+      - series: certmanager_certificate_ready_status{name="skippythesnake", namespace="traefik", condition="False"}
+        values: 1x60
+      - series: certmanager_certificate_ready_status{name="skippythesnake", namespace="traefik", condition="Unknown"}
+        values: 0x60
+    alert_rule_test:
+      - alertname: CertificateNotReady
+        eval_time: 29m
+        exp_alerts: []
+      - alertname: CertificateNotReady
+        eval_time: 30m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              app: cert-manager
+              name: skippythesnake
+              namespace: traefik
+              condition: "True"
+            exp_annotations:
+              summary: "Certificate is not ready"
+              description: "Certificate traefik/skippythesnake has not been ready for 30 minutes."
+
+  - name: 20 days left is overdue but not expiring soon
+    interval: 1m
+    input_series:
+      - series: certmanager_certificate_expiration_timestamp_seconds{name="skippythesnake", namespace="traefik"}
+        values: 1731600x120
+    alert_rule_test:
+      - alertname: CertificateRenewalOverdue
+        eval_time: 59m
+        exp_alerts: []
+      - alertname: CertificateRenewalOverdue
+        eval_time: 1h
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              app: cert-manager
+              name: skippythesnake
+              namespace: traefik
+            exp_annotations:
+              summary: "Certificate renewal is overdue"
+              description: "Certificate traefik/skippythesnake expires in 20d 0h 0m 0s and should already have renewed."
+      - alertname: CertificateExpiringSoon
+        eval_time: 2h
+        exp_alerts: []
+
+  - name: 6 days left is expiring soon
+    interval: 1m
+    input_series:
+      - series: certmanager_certificate_expiration_timestamp_seconds{name="skippythesnake", namespace="traefik"}
+        values: 522000x120
+    alert_rule_test:
+      - alertname: CertificateExpiringSoon
+        eval_time: 59m
+        exp_alerts: []
+      - alertname: CertificateExpiringSoon
+        eval_time: 1h
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              app: cert-manager
+              name: skippythesnake
+              namespace: traefik
+            exp_annotations:
+              summary: "Certificate is about to expire"
+              description: "Certificate traefik/skippythesnake expires in 6d 0h 0m 0s."
