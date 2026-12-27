@@ -47,6 +47,19 @@
       "automerge": false
     },
     {
+      "description": "Home Assistant: keep out of the automerging group",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["homeassistant/home-assistant"],
+      "groupName": null
+    },
+    {
+      "description": "Home Assistant: monthly releases include breaking changes, review manually",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["homeassistant/home-assistant"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
+    },
+    {
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["major"],
       "labels": ["major-update"]
