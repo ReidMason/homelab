@@ -14,6 +14,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ .name }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   labels:
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/audit: privileged

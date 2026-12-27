@@ -11,6 +11,8 @@ jellyfin:
       enabled: true
       size: 20Gi
       storageClass: ""
+      annotations:
+        argocd.argoproj.io/sync-options: Prune=false,Delete=false
     media:
       enabled: false
   service:

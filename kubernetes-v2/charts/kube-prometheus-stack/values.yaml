@@ -2,6 +2,8 @@ kube-prometheus-stack:
   grafana:
     persistence:
       enabled: false
+      annotations:
+        argocd.argoproj.io/sync-options: Prune=false,Delete=false
     admin:
       existingSecret: ""
 

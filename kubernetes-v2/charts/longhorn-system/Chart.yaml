@@ -8,5 +8,5 @@ dependencies:
     version: 1.13.1
     repository: https://charts.longhorn.io
   - name: common
-    version: 0.6.0
+    version: 0.7.0
     repository: "file://../common"

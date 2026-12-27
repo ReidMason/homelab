@@ -43,3 +43,35 @@ Used for `vault-approle-eso` in the `external-secrets` namespace. Plain `kubectl
 3. **Put only `spec.encryptedData` in git** under `kubernetes-v2/values/dev/external-secrets/values.yaml`:
    - `homelab.vaultAppRoleSealedSecret.enabled: true`
    - `homelab.vaultAppRoleSealedSecret.encryptedData.role-id` and `.secret-id` — copy the two ciphertext lines from the `kubeseal` output.
+
+## Removing an app
+
+Deleting `values/prod/<app>/` removes the app's workloads but not its data. PVCs and chart-managed Namespaces carry `argocd.argoproj.io/sync-options: Prune=false,Delete=false`, and Argo CD never deletes the namespaces it creates through `CreateNamespace=true`. Adding the folder back under the same name reuses the PVCs. Renaming it creates a new namespace with new, empty volumes; the old data stays in the old namespace.
+
+Exceptions:
+
+- **Loki:** its PVC comes from a StatefulSet that deletes it when the app is removed, so its Longhorn volume is lost.
+- **Apps with an NFS PersistentVolume:** the Application stays in `Deleting` until the PVC is deleted, because the PV is still bound to it. The files on the NFS share are not touched.
+
+### Deleting the data on purpose
+
+This is a manual step, and deleting a Longhorn PVC deletes its volume straight away.
+
+1. Delete `values/prod/<app>/`, merge, and wait for the app's pods to stop.
+2. If you might need the data again, check in the Longhorn UI that the volume has a recent backup.
+3. List the PVCs, then delete the ones you no longer need:
+
+   ```bash
+   kubectl get pvc -n <app>
+   kubectl delete pvc -n <app> <pvc>
+   ```
+
+4. Once nothing in the namespace is needed, delete it. This also deletes any PVC still in it:
+
+   ```bash
+   kubectl delete namespace <app>
+   ```
+
+5. Delete what is stored outside the cluster, if it is no longer needed: the app's directory on the NFS share, and the volume's backups in the Longhorn UI.
+
+If a chart drops a PVC while the app stays, the app shows `OutOfSync` until that PVC is deleted as in step 3.

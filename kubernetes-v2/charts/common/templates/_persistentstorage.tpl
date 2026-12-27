@@ -21,6 +21,8 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: {{ .pvcName }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   accessModes:
     - ReadWriteOnce
@@ -50,6 +52,8 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: {{ .pvcName }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   storageClassName: ""
   accessModes:

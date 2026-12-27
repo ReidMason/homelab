@@ -8,5 +8,5 @@ dependencies:
     version: v1.22.0
     repository: https://charts.jetstack.io
   - name: common
-    version: 0.6.0
+    version: 0.7.0
     repository: "file://../common"
