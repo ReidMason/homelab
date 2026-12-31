@@ -17,7 +17,7 @@ terraform {
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"
-      version = "~> 0.125"
+      version = "~> 0.126"
     }
     talos = {
       source  = "siderolabs/talos"
