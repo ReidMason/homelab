@@ -50,12 +50,14 @@
     {
       "description": "HashiCorp CI breach (HCSEC-2026-64): delay HashiCorp artifacts",
       "matchPackageNames": ["hashicorp/**"],
+      "groupName": null,
       "minimumReleaseAge": "14 days",
       "automerge": false
     },
     {
       "description": "Terraform providers: review manually",
       "matchManagers": ["terraform"],
+      "groupName": null,
       "minimumReleaseAge": "14 days",
       "automerge": false
     },
