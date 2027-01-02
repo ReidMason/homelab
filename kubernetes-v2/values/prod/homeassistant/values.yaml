@@ -4,7 +4,7 @@ hostNetwork: true
 
 image:
   repository: homeassistant/home-assistant
-  tag: "2026.8.1"
+  tag: "2026.12.4"
 
 persistence:
   config:
