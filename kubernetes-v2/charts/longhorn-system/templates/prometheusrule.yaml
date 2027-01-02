@@ -62,8 +62,13 @@ spec:
             summary: "Longhorn volume has no recent backup"
             description: 'Volume {{ "{{" }} $labels.volume {{ "}}" }} ({{ "{{" }} $labels.pvc_namespace {{ "}}" }}/{{ "{{" }} $labels.pvc {{ "}}" }}) has no successful backup from the last 36 hours.'
         - alert: LonghornBackupFailed
-          # 4 is Error in longhorn-manager's getBackupStateValue
-          expr: max by (volume, backup) (longhorn_backup_state) == 4
+          # 4 is Error in longhorn-manager's getBackupStateValue; 300s covers a retry starting before the error is scraped
+          expr: |
+            max by (volume, backup) (longhorn_backup_state) == 4
+            unless on (volume, backup) (
+              min by (volume, backup) (min_over_time(timestamp(longhorn_backup_state == 4)[36h:1m])) - 300
+              < on (volume) group_left max by (volume) (longhorn_volume_last_backup_at)
+            )
           for: 5m
           labels:
             severity: warning

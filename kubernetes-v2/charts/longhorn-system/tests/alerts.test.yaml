@@ -155,6 +155,25 @@ tests:
               summary: Longhorn backup failed
               description: Backup backup-1 of volume pvc-1 ended in error.
 
+  - name: failed backup clears once a retry succeeds
+    interval: 5m
+    input_series:
+      - series: longhorn_backup_state{pod="m1", volume="pvc-1", backup="backup-1", recurring_job="daily-backup"}
+        values: 2x11 4x20
+      - series: longhorn_volume_last_backup_at{node="kube2", pod="m1", volume="pvc-1", pvc="data", pvc_namespace="app"}
+        values: 60x14 3590x17
+    alert_rule_test:
+      - alertname: LonghornBackupFailed
+        eval_time: 70m
+        exp_alerts:
+          - exp_labels: {severity: warning, app: longhorn, volume: pvc-1, backup: backup-1}
+            exp_annotations:
+              summary: Longhorn backup failed
+              description: Backup backup-1 of volume pvc-1 ended in error.
+      - alertname: LonghornBackupFailed
+        eval_time: 80m
+        exp_alerts: []
+
   - name: node storage above 80%
     interval: 5m
     input_series:
